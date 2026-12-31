@@ -1,0 +1,42 @@
+name: Compilar iOS IPA
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Instalar XcodeGen y generar proyecto Xcode
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Compilar app para iPhone (iOS 16+)
+        run: |
+          xcodebuild \
+            -project ControlUniversalTV.xcodeproj \
+            -scheme ControlUniversalTV \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Empaquetar archivo .ipa
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/ControlUniversalTV.app Payload/
+          zip -r ControlUniversalTV.ipa Payload
+
+      - name: Subir instalador .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: ControlUniversalTV-iOS
+          path: ControlUniversalTV.ipa
